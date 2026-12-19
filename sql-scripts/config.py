@@ -2,11 +2,11 @@
 from pathlib import Path
 import duckdb
 
-# Folder this file sits in, used as the project root
-BASE_DIR = Path(__file__).resolve().parent
-DATA_DIR = BASE_DIR / "datasets"
-DB_PATH = BASE_DIR / "olist.duckdb"
-OUTPUT_DIR = BASE_DIR / "output"
+# This file sits in sql-scripts/, so the project root is one folder up
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
+DATA_DIR = PROJECT_ROOT / "datasets"
+OUTPUT_DIR = PROJECT_ROOT / "output"
+DB_PATH = PROJECT_ROOT / "olist.duckdb"
 
 # Table name in DuckDB -> CSV file name
 # The geolocation file is left out on purpose (too large relative to the other tables;
