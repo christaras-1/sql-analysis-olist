@@ -120,4 +120,47 @@ An order can have more than one review row: 547 orders do, and the scores differ
 
 Orders that were canceled can still carry items: 461 of them do, worth about 95,000 in item price. Delivered orders are 97.28% of all item revenue.
 
-**Rule:** revenue is the item price of delivered orders only, with freight excluded. The rule is applied as a filter in the analysis queries, so
+**Rule:** revenue is the item price of delivered orders only, with freight excluded. The rule is applied as a filter in the analysis queries, so it is visible and easy to change, and not built into the stored tables. Every question that splits revenue is reconciled back to the delivered total (13,221,498.11) at the end of `analysis.py`.
+
+### 4. Customer identity
+
+`customer_id` is generated per order, so it is unique across all 99,441 orders. The real person is `customer_unique_id`, and there are 96,096 of them. Counting customers or repeat buyers on `customer_id` would show every customer as one-time, so the repeat-customer question uses `customer_unique_id`.
+
+### Join validation
+
+Before any analysis, `validate_joins.py` tests every join. All six child-to-parent relationships match with no orphan values (order items to orders, products and sellers; orders to customers; payments and cleaned reviews to orders). In the other direction, 775 orders have no items (767 of them are `unavailable` or `canceled`), 1 has no payment and 768 have no review.
+
+Orders and items are always aggregated to one row per order before they are joined to other tables. An order can have several items and several payment rows, so joining them directly would repeat orders and inflate totals.
+
+## Questions answered
+
+Revenue in every question is item price from delivered orders (see "Which orders count as revenue" above), except where the question is about orders themselves.
+
+| # | Question | Joins and techniques |
+|---|---|---|
+| 1 | Revenue by product category | Order items joined to orders (status filter) and to the cleaned products table. `RANK`, share of revenue and cumulative share with window functions |
+| 2 | Top sellers by revenue, with city and state | Order items joined to orders and sellers. `RANK` and cumulative share, to show how concentrated sales are |
+| 3 | Revenue and average order value by customer state | Order value built first (one row per order), then joined to customers. Aggregate-then-join pattern in a CTE |
+| 4 | How many orders have no review, by order status | `LEFT JOIN` from orders to the cleaned reviews table, across all statuses |
+| 5 | Top seller in each seller state, and their share of the state's revenue | `ROW_NUMBER`, `COUNT` and `SUM` with `PARTITION BY` |
+| 6 | Delivery time and late deliveries by customer state | Orders joined to customers. Date arithmetic between purchase, delivery and estimated delivery |
+| 7 | Review score by product category | Distinct (order, category) pairs joined to the cleaned reviews table. Categories need at least 100 reviewed orders |
+| 8 | Payment type mix in the 10 highest-revenue categories | Distinct pairs on both sides of the join. Each order falls in exactly one bucket, so rows add up to 100% |
+| 9 | Monthly revenue with running total and month-over-month growth | `SUM` and `LAG` as window functions |
+| 10 | One-time versus repeat customers | Uses `customer_unique_id` (the real person), aggregated per customer and then grouped |
+
+Questions 1, 2, 3, 9 and 10 split total revenue, and each is reconciled to the delivered total at the end of `analysis.py`. The other questions are about counts, scores or timing, so they have no revenue total to match.
+
+## Notes and limitations
+
+- **No currency.** The source doesn't state one, so revenue figures are plain numbers.
+- **Revenue is item price only.** Freight is excluded, and the payments table isn't used for revenue. It's used only for the payment mix.
+- **Counts per seller, category or payment type overlap.** One order can include items from several sellers or categories, so order counts in those breakdowns shouldn't be added together.
+- **Rounding.** Most percentages are rounded to two decimals, so a column may add to 99.99 or 100.01. The payment mix (question 8) is stored unrounded and displayed with two decimals, so the underlying values add up to 100 and the visible ones may not.
+- **Early months are very small.** Delivered revenue starts in September 2016, with 1 order that month, 265 in October, none in November, 1 in December and 750 in January 2017. Month-over-month growth is shown only when the previous month directly precedes it and had at least 100 orders, so the first growth figure is February 2017. The delivered series ends in August 2018.
+- **Thresholds are judgment calls.** The 100-order cut-offs in questions 7 and 9 were chosen to avoid conclusions drawn from very few orders.
+- **Small states have few orders.** Delivery averages for states such as RR (41 delivered orders) and AP (67) are less reliable than those for larger states.
+- **Reviews.** Scores are the latest review per order. A few orders have no review, and the review is not necessarily about one specific item.
+- **Repeat customers** are measured only within the dataset's date range, so someone who bought again after the data ends would still count as one-time.
+
+
