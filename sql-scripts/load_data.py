@@ -9,7 +9,7 @@ if missing:
     print(f"Cannot load: {len(missing)} file(s) not found in {DATA_DIR}")
     for name in missing:
         print(f"  - {name}")
-    print("Download the dataset from Kaggle (olistbr/brazilian-ecommerce) and unzip it into that folder.")
+        print("Download the dataset from Kaggle (olistbr/brazilian-ecommerce) and unzip the CSVs into that folder (create it if it doesn't exist).")
     sys.exit(1)
 
 con = get_connection()
