@@ -1,0 +1,12 @@
+# Generated database
+olist.duckdb
+olist.duckdb.wal
+
+# Kaggle CSVs (too large for GitHub, see README for the download link)
+datasets/
+
+# Python cache created when scripts import config.py and helpers.py
+__pycache__/
+
+# Temporary file Excel creates while the workbook is open
+~$*.xlsx
